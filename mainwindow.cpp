@@ -6,6 +6,8 @@
 #include <QSqlError>
 #include <QSqlRecord>
 #include <QItemSelectionModel>
+#include <QStandardPaths>
+#include <QDir>
 
 MainWindow::MainWindow(QWidget *parent)
     : QMainWindow(parent),
@@ -18,13 +20,28 @@ MainWindow::MainWindow(QWidget *parent)
     ui->label->setWindowTitle("Research Data Management System");
 
     db = QSqlDatabase::addDatabase("QSQLITE");
-    db.setDatabaseName(
-        "/Users/vamiqajmal/ResearchDataManagementSystem/research.db"
-    );
+    QString dir = QStandardPaths::writableLocation(
+        QStandardPaths::AppDataLocation);
 
+    QDir().mkpath(dir);
+
+    db.setDatabaseName(dir + "/research.db");
     if (!db.open()) {
         QMessageBox::critical(this, "Database Error",
                               db.lastError().text());
+        return;
+    }
+
+    QSqlQuery init(db);
+
+    if (!init.exec(
+            "CREATE TABLE IF NOT EXISTS research_records ("
+            "id INTEGER PRIMARY KEY AUTOINCREMENT, "
+            "name TEXT NOT NULL, "
+            "measurement REAL NOT NULL)"
+            )) {
+        QMessageBox::critical(this, "Database Error",
+                              init.lastError().text());
         return;
     }
 
